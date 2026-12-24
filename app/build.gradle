@@ -6,6 +6,16 @@
  * User Manual available at https://docs.gradle.org/7.3.1/userguide/building_java_projects.html
  */
 
+import org.yaml.snakeyaml.Yaml
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+buildscript {
+    dependencies {
+        classpath 'org.yaml:snakeyaml:2.7'
+    }
+}
+
 plugins {
     id 'application'
     id 'java'
@@ -72,4 +82,65 @@ spotless {
         removeUnusedImports()
         googleJavaFormat()
     }
+}
+
+def yamlProperties = loadAppCredentialsEnvVariables()
+def isGithubActions = System.getenv('CI') == 'true'
+
+tasks.register('copyJarToGcp') {
+    def jarFileName = bootJar.archiveFileName.get()
+    def rootDir = project.rootDir
+    def buildDir = layout.buildDirectory.get().asFile
+    def skipForCI = isGithubActions
+
+    onlyIf {
+        !skipForCI
+    }
+
+    doLast {
+        def sourceFile = new File(buildDir, "libs/${jarFileName}")
+        def gcpDir = new File(rootDir, "gcp")
+        def destFile = new File(gcpDir, jarFileName)
+
+        if (sourceFile.exists()) {
+            if (!gcpDir.exists()) {
+                gcpDir.mkdirs()
+            }
+            Files.copy(
+                    sourceFile.toPath(),
+                    destFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING
+            )
+            println "Copied ${jarFileName} to gcp folder"
+        } else {
+            println "Source JAR not found, skipping copy"
+        }
+    }
+}
+
+bootJar.finalizedBy(copyJarToGcp)
+
+// everything below is for local development only
+def loadAppCredentialsEnvVariables() {
+    def file = file('../gcp/app-credentials.yaml')
+    if (file.exists()) {
+        def data = new Yaml().load(file.text)
+        def properties = new Properties()
+
+        if (data?.env_variables) {
+            data.env_variables.each { key, value ->
+                if (key != 'PORT') {
+                    properties.setProperty(key, value)
+                }
+            }
+        }
+        return properties
+    } else {
+        println "Warning: app-credentials.yaml file not found!"
+        return new Properties()
+    }
+}
+
+bootRun {
+    environment(yamlProperties.findAll { k, v -> v != null })
 }
