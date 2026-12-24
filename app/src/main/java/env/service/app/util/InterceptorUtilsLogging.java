@@ -8,11 +8,25 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Slf4j
 public class InterceptorUtilsLogging implements HandlerInterceptor {
 
+  private String getMemoryUsage() {
+    final Runtime runtime = Runtime.getRuntime();
+
+    final long totalMemory = runtime.totalMemory();
+    final long freeMemory = runtime.freeMemory();
+    final long usedMemory = totalMemory - freeMemory;
+    final long maxMemory = runtime.maxMemory();
+
+    return String.format(
+        "HeapUsed=[%d MB], HeapTotal=[%d MB], HeapMax=[%d MB]",
+        usedMemory / (1024 * 1024), totalMemory / (1024 * 1024), maxMemory / (1024 * 1024));
+  }
+
   @Override
   public boolean preHandle(
       final HttpServletRequest request, final HttpServletResponse response, final Object handler) {
     request.setAttribute("startTime", System.currentTimeMillis());
-    log.info("Receiving [{}] URL [{}]", request.getMethod(), request.getRequestURI());
+    log.info(
+        "Receiving [{}] [{}] [{}]", request.getMethod(), request.getRequestURI(), getMemoryUsage());
     return true;
   }
 
@@ -24,10 +38,11 @@ public class InterceptorUtilsLogging implements HandlerInterceptor {
       final Exception ex) {
     final long duration = System.currentTimeMillis() - (Long) request.getAttribute("startTime");
     log.info(
-        "Returning [{}] Status Code [{}] URL [{}] AFTER [{}ms]",
+        "Returning [{}] [{}] [{}] AFTER [{}ms] [{}]",
         request.getMethod(),
-        response.getStatus(),
         request.getRequestURI(),
-        duration);
+        response.getStatus(),
+        duration,
+        getMemoryUsage());
   }
 }
