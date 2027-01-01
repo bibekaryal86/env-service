@@ -1,7 +1,7 @@
 # Env Service
 
 A web app to manage the environment configurations of other apps, and the API those apps read them from.
-It is a rewrite of the Spring Boot [env-service](https://github.com/bibekaryal86/env-service): the API that apps call is
+It is a rewrite of the Spring Boot [env-service](https://github.com/bibekaryal86/env-service-legacy): the API that apps call is
 kept as it was, and a frontend is added, so configurations no longer have to be changed in MongoDB Atlas.
 
 - **[Overview](#overview)**

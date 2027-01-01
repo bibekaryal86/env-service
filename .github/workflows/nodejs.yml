@@ -1,0 +1,66 @@
+name: NodeJs
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # App Engine runs nodejs26 (gcp/*/app.yaml)
+  NODE_VERSION: 26
+
+jobs:
+  quality:
+    name: Quality (prettier, lint, types, build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      # npm ci also builds common (the prepare script), which backend and frontend import
+      - run: npm ci
+      - run: npm run prettier
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npm run build
+
+  test-backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Needs no MongoDB or auth service: the tests use an in-memory repository and mock authsvc
+      - run: npm run test:backend
+
+  test-frontend:
+    name: Frontend tests (with coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:coverage
