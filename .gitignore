@@ -1,0 +1,36 @@
+/dist
+/node_modules
+/build
+/tmp
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
+
+frontend/dist
+frontend/.env
+frontend/node_modules
+frontend/.vite
+backend/dist
+backend/.env
+backend/node_modules
+common/dist
+common/node_modules
+
+gcp/backend/.env
+gcp/backend/dist
+gcp/backend/common
+gcp/backend/package.json
+gcp/backend/package-lock.json
+gcp/frontend/dist
+
+coverage/
