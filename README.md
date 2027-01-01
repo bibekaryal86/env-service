@@ -174,12 +174,28 @@ Responses use the `{ data, metadata }` envelope of the other services.
 | `DELETE /api/v2/apps/{appName}/configs/{id}` | Deletes a configuration |
 
 **`/api/v1`, kept from the old env-service for the apps that read their configuration.** Needs basic auth.
-Only reading is served here; everything else is in `/api/v2`. Any other `/api/v1` request is answered 404.
+Only reading is served here; everything else is in `/api/v2`. The other routes of the old service answer
+**410 Gone** (below), and any other `/api/v1` request is answered 404.
 
 | Method and path | What it does |
 |---|---|
 | `GET /api/v1/{appName}` | Configurations of the app, as `{ envDetails: [...], errMsg: null }`, and errors as `{ envDetails: null, errMsg }`, as before |
 | `GET /api/v1/tests/ping` | Health check, no authentication. Kept at this path because gateway-service pings it |
+
+The removed routes still need basic auth, change nothing, and answer 410 as `{ envDetails: null, errMsg }`, where
+`errMsg` names the `/api/v2` route to call instead. Where one v2 route replaces it exactly, a
+`Link: <...>; rel="successor-version"` header gives its URL. A redirect would not help: `/api/v2` needs a bearer
+token, not basic auth, and answers in another shape.
+
+| Removed route | Call instead | `Link` header |
+|---|---|---|
+| `GET /api/v1/appNames` | `GET /api/v2/apps` | yes |
+| `POST /api/v1/{appName}` | `POST /api/v2/apps/{appName}/configs` | yes |
+| `PUT /api/v1/{appName}/{id}` | `PUT /api/v2/apps/{appName}/configs/{id}` | yes |
+| `DELETE /api/v1/{appName}/{name}` | `DELETE /api/v2/apps/{appName}/configs/{id}`: by id, from `GET /api/v2/apps/{appName}/configs` | no |
+| `DELETE /api/v1/appNames` | Nothing: an app is dropped when its last configuration is deleted | no |
+
+Because `GET /api/v1/appNames` is taken, v1 cannot read an app named `appNames` (in any case).
 
 The full schema is in the OpenAPI document, served in sandbox at `/docs` and `/openapi.json`.
 
@@ -200,8 +216,8 @@ Differences from the old service:
 
 - `/api/v1` only reads. Creating, updating and deleting, and listing apps, moved to `/api/v2`, which needs a
   signed in user. `POST /api/v1/{appName}`, `PUT /api/v1/{appName}/{id}`, `DELETE /api/v1/{appName}/{name}` and
-  `GET` and `DELETE /api/v1/appNames` are gone: anything that still calls them gets a 404, except
-  `GET /api/v1/appNames`, which now reads an app of that name.
+  `GET` and `DELETE /api/v1/appNames` are gone: anything that still calls them gets a 410 naming the `/api/v2` route
+  to call instead.
 - An app's collection is dropped as soon as its last configuration is deleted, so there is no nightly cleanup.
 - `id` is returned as a string, where the old service returned MongoDB's object.
 - Documents have an `isEncrypted` field, which `/api/v1` leaves out of its response.

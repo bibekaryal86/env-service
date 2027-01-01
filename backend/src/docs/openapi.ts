@@ -126,6 +126,10 @@ registry.registerPath({
   method: 'get',
   path: '/api/v1/{appName}',
   tags: ['v1 (old env-service)'],
+  description:
+    'The one route kept from the old env-service. Its other routes (GET and DELETE /api/v1/appNames, ' +
+    'POST /api/v1/{appName}, PUT /api/v1/{appName}/{id}, DELETE /api/v1/{appName}/{name}) answer 410 Gone, ' +
+    'naming the /api/v2 route to call instead, with a Link header where one replaces it exactly.',
   security: basic,
   request: { params: AppNameParamSchema },
   responses: {

@@ -74,37 +74,70 @@ describe('v1, the read endpoint of the old env-service', () => {
     expect(res.body).toEqual({ envDetails: [], errMsg: null })
   })
 
-  it('serves nothing else: changes go through /api/v2', async () => {
-    const [config] = repository.seed('authsvc', {
-      name: 'flag',
-      stringValue: 'true',
-      listValue: null,
-      mapValue: null,
-      isEncrypted: false,
-    })
+  describe('the other routes of the old env-service', () => {
+    const seedFlag = () =>
+      repository.seed('authsvc', {
+        name: 'flag',
+        stringValue: 'true',
+        listValue: null,
+        mapValue: null,
+        isEncrypted: false,
+      })[0]!
     const body = { name: 'flag', stringValue: 'false' }
 
-    for (const res of [
-      await api().delete('/api/v1/appNames'),
-      await api().post('/api/v1/authsvc').send(body),
-      await api().put(`/api/v1/authsvc/${config!.id}`).send(body),
-      await api().delete('/api/v1/authsvc/flag'),
-    ]) {
-      expect(res.status).toBe(404)
-      expect(res.body).toEqual({ envDetails: null, errMsg: expect.stringContaining('not found') })
-    }
-    expect(await repository.readAll('authsvc')).toEqual([config])
-  })
-
-  it('reads /api/v1/appNames as an app of that name, no longer as the list of apps', async () => {
-    repository.seed('authsvc', {
-      name: 'flag',
-      stringValue: 'true',
-      listValue: null,
-      mapValue: null,
-      isEncrypted: false,
+    it('answers GET /appNames with 410, pointing to GET /api/v2/apps', async () => {
+      seedFlag()
+      const res = await api().get('/api/v1/appNames').expect(410)
+      expect(res.body).toEqual({
+        envDetails: null,
+        errMsg: expect.stringContaining('GET /api/v1/appNames was removed: use GET /api/v2/apps'),
+      })
+      expect(res.headers['link']).toBe('</api/v2/apps>; rel="successor-version"')
     })
-    const res = await api().get('/api/v1/appNames').expect(200)
-    expect(res.body).toEqual({ envDetails: [], errMsg: null })
+
+    it('matches /appnames in any case', async () => {
+      const res = await api().get('/api/v1/appnames').expect(410)
+      expect(res.body.errMsg).toContain('use GET /api/v2/apps')
+    })
+
+    it('answers the old create, update and delete with 410 and the v2 route, changing nothing', async () => {
+      const config = seedFlag()
+
+      const created = await api().post('/api/v1/authsvc').send(body).expect(410)
+      expect(created.body.errMsg).toContain('POST /api/v1/authsvc was removed: use POST /api/v2/apps/authsvc/configs')
+      expect(created.headers['link']).toBe('</api/v2/apps/authsvc/configs>; rel="successor-version"')
+
+      const updated = await api().put(`/api/v1/authsvc/${config.id}`).send(body).expect(410)
+      expect(updated.body.errMsg).toContain(`use PUT /api/v2/apps/authsvc/configs/${config.id}`)
+      expect(updated.headers['link']).toBe(`</api/v2/apps/authsvc/configs/${config.id}>; rel="successor-version"`)
+
+      const deleted = await api().delete('/api/v1/authsvc/flag').expect(410)
+      expect(deleted.body.errMsg).toContain(
+        'use DELETE /api/v2/apps/authsvc/configs/{id}, with the id from GET /api/v2/apps/authsvc/configs',
+      )
+      expect(deleted.headers['link']).toBeUndefined()
+
+      const dropped = await api().delete('/api/v1/appNames').expect(410)
+      expect(dropped.body.errMsg).toContain('an app is now dropped when its last configuration is deleted')
+      expect(dropped.headers['link']).toBeUndefined()
+
+      for (const res of [created, updated, deleted, dropped]) expect(res.body.envDetails).toBeNull()
+      expect(await repository.readAll('authsvc')).toEqual([config])
+    })
+
+    it('still needs basic auth', async () => {
+      await request(app).get('/api/v1/appNames').expect(401)
+      await request(app).post('/api/v1/authsvc').send(body).expect(401)
+    })
+
+    it('answers any other route 404', async () => {
+      for (const res of [
+        await api().get('/api/v1/authsvc/configs/extra'),
+        await api().delete('/api/v1/authsvc/flag/extra'),
+      ]) {
+        expect(res.status).toBe(404)
+        expect(res.body).toEqual({ envDetails: null, errMsg: expect.stringContaining('not found') })
+      }
+    })
   })
 })

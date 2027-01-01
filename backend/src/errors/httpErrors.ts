@@ -25,6 +25,12 @@ export class ConflictError extends AppError {
     super(409, 'CONFLICT', message, details)
   }
 }
+/** A route that was taken away on purpose; the message says what replaces it. */
+export class GoneError extends AppError {
+  constructor(message = 'This route was removed') {
+    super(410, 'GONE', message)
+  }
+}
 export class NotImplementedError extends AppError {
   constructor(message = 'Functionality not implemented...') {
     super(501, 'NOT_IMPLEMENTED', message)
