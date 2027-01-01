@@ -1,0 +1,73 @@
+{
+  "name": "env-service",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "common"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "npm run build:common",
+    "dev": "run-p dev:backend dev:frontend",
+    "dev:common": "npm run dev -w common",
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "build": "npm run build:common && run-p build:backend build:frontend",
+    "build:common": "npm run build -w common",
+    "build:backend": "npm run build -w backend",
+    "build:frontend": "npm run build -w frontend",
+    "clean": "run-p clean:common clean:backend clean:frontend",
+    "clean:common": "npm run clean -w common",
+    "clean:backend": "npm run clean -w backend",
+    "clean:frontend": "npm run clean -w frontend",
+    "prettier": "prettier --check .",
+    "prettier:write": "prettier --write .",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "lint:fix": "eslint . --fix",
+    "type-check": "npm run build:common && run-p type-check:backend type-check:frontend",
+    "type-check:backend": "npm run type-check -w backend",
+    "type-check:frontend": "npm run type-check -w frontend",
+    "gcp:clean": "npm run gcp:clean:backend && npm run gcp:clean:frontend",
+    "gcp:clean:backend": "rimraf gcp/backend/dist gcp/backend/common gcp/backend/.env gcp/backend/package.json gcp/backend/package-lock.json",
+    "gcp:clean:frontend": "rimraf gcp/frontend/dist",
+    "gcp:prepare": "npm run gcp:clean && npm run clean && npm run build && npm run gcp:prepare:backend && npm run gcp:prepare:frontend",
+    "gcp:prepare:backend": "npm run gcp:clean:backend && cpy 'backend/dist/**' gcp/backend/dist && cpy 'common/dist/**' gcp/backend/common/dist && cpy common/package.json gcp/backend/common --flat && cpy backend/.env gcp/backend --flat && cpy backend/package.json gcp/backend --flat && (cd gcp/backend && npm pkg set dependencies.env-service-common=file:./common) && npm install --package-lock-only --prefix gcp/backend",
+    "gcp:prepare:frontend": "npm run gcp:clean:frontend && cpy 'frontend/dist/**' gcp/frontend/dist",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "npm run test:unit -w frontend",
+    "test:backend": "npm run test:integration -w backend",
+    "test:watch": "npm run test:watch -w frontend",
+    "test:coverage": "npm run test:coverage -w frontend",
+    "update-deps": "ncu --workspaces -u && npm install"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^24.10.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "cpy-cli": "^7.0.0",
+    "eslint": "^9.39.4",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.1",
+    "npm-check-updates": "^23.1.1",
+    "npm-run-all": "^4.1.5",
+    "prettier": "^3.10.3",
+    "rimraf": "^6.1.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  }
+}

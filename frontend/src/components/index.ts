@@ -1,0 +1,6 @@
+export { Alert } from './Alert/Alert.tsx'
+export { Footer } from './Footer/Footer.tsx'
+export { Header } from './Header/Header.tsx'
+export { PageLayout } from './Layout/PageLayout.tsx'
+export { Routes } from './Routes/Routes.tsx'
+export { Spinner } from './Spinner/Spinner.tsx'

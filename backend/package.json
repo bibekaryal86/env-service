@@ -1,0 +1,41 @@
+{
+  "name": "env-service-api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "API to manage environment configurations of apps, kept in MongoDB",
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=sandbox tsx watch src/server.ts",
+    "clean": "rimraf dist",
+    "build": "npm run clean && tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths",
+    "gcp-build": "",
+    "start": "NODE_ENV=production node dist/server.js",
+    "type-check": "tsc --noEmit -p tsconfig.json",
+    "test:integration": "tsc --noEmit -p tsconfig.test.json && vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
+    "axios": "^1.23.0",
+    "axios-retry": "^4.5.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "env-service-common": "*",
+    "express": "^5.3.0",
+    "http-proxy-middleware": "^4.2.2",
+    "mongodb": "^8.0.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "nock": "^15.0.7",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2",
+    "tsc-alias": "^1.9.12",
+    "tsx": "^4.23.16"
+  }
+}

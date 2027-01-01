@@ -1,14 +1,36 @@
-# Ignore Gradle project-specific cache directory
-.gradle
+/dist
+/node_modules
+/build
+/tmp
 
-# Ignore Gradle build output directory
-build
+# Logs
+logs
+*.log
+npm-debug.log*
 
-# Ignore IntelliJ config directory
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
 .idea
+.DS_Store
+*.suo
+*.sw?
 
-# Ignore Jar Files in gcp folder
-gcp/*.jar
+frontend/dist
+frontend/.env
+frontend/node_modules
+frontend/.vite
+backend/dist
+backend/.env
+backend/node_modules
+common/dist
+common/node_modules
 
-# Ignore credentials to be committed
-gcp/app-credentials.yaml
+gcp/backend/.env
+gcp/backend/dist
+gcp/backend/common
+gcp/backend/package.json
+gcp/backend/package-lock.json
+gcp/frontend/dist
+
+coverage/
